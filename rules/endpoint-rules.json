@@ -1,0 +1,90 @@
+[
+  {
+    "id": "EP-101", "version": 1, "kind": "event",
+    "title": "Scheduled task creation request", "severity": "medium",
+    "techniques": ["T1053.005"], "window_seconds": 10,
+    "group_by": ["scenario", "host", "time_basis", "process_guid"],
+    "where": {"all": [
+      {"field": "provider", "op": "eq", "value": "Microsoft-Windows-Sysmon"},
+      {"field": "event_code", "op": "eq", "value": 1},
+      {"field": "image", "op": "endswith", "value": "\\schtasks.exe"},
+      {"field": "command_line", "op": "regex", "value": "(?:^|\\s)/create(?:\\s|$)"}
+    ]},
+    "explanation": "Sysmon records schtasks.exe with a create option. This is a triage signal; approved administration can produce the same command."
+  },
+  {
+    "id": "EP-102", "version": 1, "kind": "event",
+    "title": "Remote WMI process creation request", "severity": "high",
+    "techniques": ["T1047"], "window_seconds": 10,
+    "group_by": ["scenario", "host", "time_basis", "process_guid"],
+    "where": {"all": [
+      {"field": "provider", "op": "eq", "value": "Microsoft-Windows-Sysmon"},
+      {"field": "event_code", "op": "eq", "value": 1},
+      {"field": "image", "op": "endswith", "value": "\\wmic.exe"},
+      {"field": "command_line", "op": "contains", "value": "/node:"},
+      {"field": "command_line", "op": "regex", "value": "process\\s+call\\s+create"}
+    ]},
+    "explanation": "A WMI client requested process creation on a named remote endpoint. Review the target command and corresponding target-host evidence before assigning a verdict."
+  },
+  {
+    "id": "EP-103", "version": 1, "kind": "event",
+    "title": "LSASS access with memory-read rights", "severity": "high",
+    "techniques": ["T1003.001"], "window_seconds": 10,
+    "group_by": ["scenario", "host", "time_basis", "process_guid"],
+    "where": {"all": [
+      {"field": "provider", "op": "eq", "value": "Microsoft-Windows-Sysmon"},
+      {"field": "event_code", "op": "eq", "value": 10},
+      {"field": "target_image", "op": "endswith", "value": "\\lsass.exe"},
+      {"field": "granted_access", "op": "bit_any", "value": "0x10"}
+    ]},
+    "explanation": "The process-access mask includes PROCESS_VM_READ (0x10) for LSASS. Access rights alone do not prove a memory dump; legitimate security software can also match."
+  },
+  {
+    "id": "EP-104", "version": 1, "kind": "event",
+    "title": "PowerShell encoded command", "severity": "medium",
+    "techniques": ["T1059.001"], "window_seconds": 10,
+    "group_by": ["scenario", "host", "time_basis", "process_guid"],
+    "where": {"all": [
+      {"field": "provider", "op": "eq", "value": "Microsoft-Windows-Sysmon"},
+      {"field": "event_code", "op": "eq", "value": 1},
+      {"field": "image", "op": "endswith", "value": "\\powershell.exe"},
+      {"field": "command_line", "op": "regex", "value": "(?:^|\\s)-(?:e|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)\\s+[A-Za-z0-9+/=]{8,}"}
+    ]},
+    "explanation": "PowerShell received an encoded-command option. The project does not execute or automatically trust decoded command text. Encoding alone is not a maliciousness verdict."
+  },
+  {
+    "id": "EP-201", "version": 1, "kind": "sequence",
+    "title": "Task request followed by target registration", "severity": "high",
+    "techniques": ["T1053.005"], "window_seconds": 30,
+    "group_by": ["scenario", "target_host", "task_name", "time_basis"],
+    "first": {"all": [
+      {"field": "provider", "op": "eq", "value": "Microsoft-Windows-Sysmon"},
+      {"field": "event_code", "op": "eq", "value": 1},
+      {"field": "image", "op": "endswith", "value": "\\schtasks.exe"},
+      {"field": "command_line", "op": "regex", "value": "(?:^|\\s)/create(?:\\s|$)"}
+    ]},
+    "then": {"all": [
+      {"field": "provider", "op": "eq", "value": "Microsoft-Windows-Security-Auditing"},
+      {"field": "event_code", "op": "eq", "value": 4698}
+    ]},
+    "explanation": "A task-creation request is followed within 30 seconds by Windows Security event 4698 on the resolved target host with the same task name and clock basis. The join strengthens the timeline, not proof of malicious intent."
+  },
+  {
+    "id": "EP-202", "version": 1, "kind": "sequence",
+    "title": "Remote WMI request followed by account creation", "severity": "high",
+    "techniques": ["T1047", "T1136.001"], "window_seconds": 30,
+    "group_by": ["scenario", "target_host", "account_name", "time_basis"],
+    "first": {"all": [
+      {"field": "provider", "op": "eq", "value": "Microsoft-Windows-Sysmon"},
+      {"field": "event_code", "op": "eq", "value": 1},
+      {"field": "image", "op": "endswith", "value": "\\wmic.exe"},
+      {"field": "command_line", "op": "contains", "value": "/node:"},
+      {"field": "command_line", "op": "regex", "value": "process\\s+call\\s+create"}
+    ]},
+    "then": {"all": [
+      {"field": "provider", "op": "eq", "value": "Microsoft-Windows-Security-Auditing"},
+      {"field": "event_code", "op": "eq", "value": 4720}
+    ]},
+    "explanation": "A remote WMI request naming a new account precedes Windows Security event 4720 for that account on the resolved target within 30 seconds. Review both endpoints and the initiating user before escalation."
+  }
+]

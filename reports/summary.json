@@ -1,0 +1,75 @@
+{
+  "source_rows": 72836,
+  "normalized_events": 72816,
+  "duplicate_events": 20,
+  "quarantined_rows": 0,
+  "unresolved_timestamps": 23,
+  "hosts": [
+    "mordordc.theshire.local",
+    "workstation5",
+    "workstation5.theshire.local",
+    "workstation6.theshire.local"
+  ],
+  "time_bases": {
+    "capture_utc": 72706,
+    "sysmon_utc": 87,
+    "unresolved": 23
+  },
+  "quality_warnings": {
+    "capture_sysmon_difference_over_5s": 26889,
+    "no_timezone_resolved_timestamp": 23,
+    "unusable_TimeCreated": 23
+  },
+  "alerts": 9,
+  "rule_hits": {
+    "EP-101": 2,
+    "EP-102": 1,
+    "EP-103": 3,
+    "EP-201": 2,
+    "EP-202": 1
+  },
+  "scenario_alerts": {
+    "lsass-access": 1,
+    "remote-task": 2,
+    "scheduled-task": 4,
+    "wmi-account": 2
+  },
+  "sources": [
+    {
+      "scenario": "lsass-access",
+      "sha256": "a28dbf708685a80edfb0b3d2a00c9bf196dd394fc1d61a933878841f4872a7ed",
+      "rows_seen": 118,
+      "rows_inserted": 110,
+      "duplicates": 8,
+      "quarantined": 0
+    },
+    {
+      "scenario": "remote-task",
+      "sha256": "74394c64b660d5b229936d00ea8b3ceb900126cd9e261f58fa2be766579ec5de",
+      "rows_seen": 1041,
+      "rows_inserted": 1029,
+      "duplicates": 12,
+      "quarantined": 0
+    },
+    {
+      "scenario": "scheduled-task",
+      "sha256": "74662dc5c52f4ac2fc9dcb336bae7fb4e101217169c65adf5784b03015501d3b",
+      "rows_seen": 59399,
+      "rows_inserted": 59399,
+      "duplicates": 0,
+      "quarantined": 0
+    },
+    {
+      "scenario": "wmi-account",
+      "sha256": "4b18e693ed39cc75c429bc6f4b02400eda7dd01f336303e3edaf3cc3262bbac4",
+      "rows_seen": 12278,
+      "rows_inserted": 12278,
+      "duplicates": 0,
+      "quarantined": 0
+    }
+  ],
+  "rules_sha256": "0ea14db823fb569bb0cf25f42cccd05f0296f2a8db8eed574d64009906353d32",
+  "normalizer_sha256": "1d685652f58e1705c569e6d42004e5d4e1e4e9b13546d46282b255cf6697c8fd",
+  "corpus_revision": "d9d40ef123d2c87d5d3df28c96bcab4f0faccc87",
+  "evaluation_scope": "Scenario coverage on four recorded research exercises. Event-level ground truth and production false-positive rates are unavailable."
+}

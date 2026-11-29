@@ -1,0 +1,234 @@
+[
+  {
+    "id": "9e2410480fe9daed2c55cbe9",
+    "rule_id": "EP-102",
+    "rule_version": 1,
+    "rule_sha256": "6aa479d32907f3d2bbf70731fd148529864cb24f8471509e6e5d1b978f55b3f5",
+    "title": "Remote WMI process creation request",
+    "severity": "high",
+    "techniques": [
+      "T1047"
+    ],
+    "scenario": "wmi-account",
+    "host": "workstation5.theshire.local",
+    "hosts": [
+      "workstation5.theshire.local"
+    ],
+    "start": "2020-09-14T12:06:02.591Z",
+    "end": "2020-09-14T12:06:02.591Z",
+    "time_basis": "capture_utc",
+    "evidence_ids": [
+      "8060e311cf9b63554b187963"
+    ],
+    "explanation": "A WMI client requested process creation on a named remote endpoint. Review the target command and corresponding target-host evidence before assigning a verdict.",
+    "suppressed": false,
+    "suppression": null
+  },
+  {
+    "id": "70cc8f42452e7f1ef7e12e34",
+    "rule_id": "EP-202",
+    "rule_version": 1,
+    "rule_sha256": "a3eb05730a46cf5d0d92928121693cf4c068f16280df19524c9545008529f021",
+    "title": "Remote WMI request followed by account creation",
+    "severity": "high",
+    "techniques": [
+      "T1047",
+      "T1136.001"
+    ],
+    "scenario": "wmi-account",
+    "host": "workstation6.theshire.local",
+    "hosts": [
+      "workstation5.theshire.local",
+      "workstation6.theshire.local"
+    ],
+    "start": "2020-09-14T12:06:02.591Z",
+    "end": "2020-09-14T12:06:03.907Z",
+    "time_basis": "capture_utc",
+    "evidence_ids": [
+      "8060e311cf9b63554b187963",
+      "48af56ae33a1ac69f9646e6e"
+    ],
+    "explanation": "A remote WMI request naming a new account precedes Windows Security event 4720 for that account on the resolved target within 30 seconds. Review both endpoints and the initiating user before escalation.",
+    "suppressed": false,
+    "suppression": null
+  },
+  {
+    "id": "45d9706e06bba92d43cc043c",
+    "rule_id": "EP-101",
+    "rule_version": 1,
+    "rule_sha256": "e63b68fa0754d400223c9b16e88bbf896edea46e22ab2efe14c087add4cbb6d7",
+    "title": "Scheduled task creation request",
+    "severity": "medium",
+    "techniques": [
+      "T1053.005"
+    ],
+    "scenario": "scheduled-task",
+    "host": "workstation5.theshire.local",
+    "hosts": [
+      "workstation5.theshire.local"
+    ],
+    "start": "2020-09-21T21:58:18.599Z",
+    "end": "2020-09-21T21:58:18.599Z",
+    "time_basis": "capture_utc",
+    "evidence_ids": [
+      "d6a44d9f20f32e625d58cd7f"
+    ],
+    "explanation": "Sysmon records schtasks.exe with a create option. This is a triage signal; approved administration can produce the same command.",
+    "suppressed": false,
+    "suppression": null
+  },
+  {
+    "id": "470cd9f0ce2a1f51e09aa61a",
+    "rule_id": "EP-201",
+    "rule_version": 1,
+    "rule_sha256": "da3d57c26ea8e5530a9e4558af616034011aac15e3d2673c7158b6ca54de8ddd",
+    "title": "Task request followed by target registration",
+    "severity": "high",
+    "techniques": [
+      "T1053.005"
+    ],
+    "scenario": "scheduled-task",
+    "host": "workstation5.theshire.local",
+    "hosts": [
+      "workstation5.theshire.local"
+    ],
+    "start": "2020-09-21T21:58:18.599Z",
+    "end": "2020-09-21T21:58:19.640Z",
+    "time_basis": "capture_utc",
+    "evidence_ids": [
+      "d6a44d9f20f32e625d58cd7f",
+      "34185363a0927794fa2420d1"
+    ],
+    "explanation": "A task-creation request is followed within 30 seconds by Windows Security event 4698 on the resolved target host with the same task name and clock basis. The join strengthens the timeline, not proof of malicious intent.",
+    "suppressed": false,
+    "suppression": null
+  },
+  {
+    "id": "f430cf9fdfd563caa6a80f49",
+    "rule_id": "EP-103",
+    "rule_version": 1,
+    "rule_sha256": "eebc524df1b6c7c24642f570f6c462729fe5e5694d4d54f510dd39a0677648ea",
+    "title": "LSASS access with memory-read rights",
+    "severity": "high",
+    "techniques": [
+      "T1003.001"
+    ],
+    "scenario": "scheduled-task",
+    "host": "workstation5.theshire.local",
+    "hosts": [
+      "workstation5.theshire.local"
+    ],
+    "start": "2020-09-21T22:00:45.984Z",
+    "end": "2020-09-21T22:00:45.984Z",
+    "time_basis": "capture_utc",
+    "evidence_ids": [
+      "4803bba3fc191cbb8bfa077c"
+    ],
+    "explanation": "The process-access mask includes PROCESS_VM_READ (0x10) for LSASS. Access rights alone do not prove a memory dump; legitimate security software can also match.",
+    "suppressed": false,
+    "suppression": null
+  },
+  {
+    "id": "9fa637631eec0e3a71de42a2",
+    "rule_id": "EP-103",
+    "rule_version": 1,
+    "rule_sha256": "eebc524df1b6c7c24642f570f6c462729fe5e5694d4d54f510dd39a0677648ea",
+    "title": "LSASS access with memory-read rights",
+    "severity": "high",
+    "techniques": [
+      "T1003.001"
+    ],
+    "scenario": "scheduled-task",
+    "host": "workstation5.theshire.local",
+    "hosts": [
+      "workstation5.theshire.local"
+    ],
+    "start": "2020-09-21T22:00:45.986Z",
+    "end": "2020-09-21T22:00:45.986Z",
+    "time_basis": "capture_utc",
+    "evidence_ids": [
+      "c2cb95e85a71bead83b41859"
+    ],
+    "explanation": "The process-access mask includes PROCESS_VM_READ (0x10) for LSASS. Access rights alone do not prove a memory dump; legitimate security software can also match.",
+    "suppressed": false,
+    "suppression": null
+  },
+  {
+    "id": "7ddd6125cabced32332dd4d8",
+    "rule_id": "EP-103",
+    "rule_version": 1,
+    "rule_sha256": "eebc524df1b6c7c24642f570f6c462729fe5e5694d4d54f510dd39a0677648ea",
+    "title": "LSASS access with memory-read rights",
+    "severity": "high",
+    "techniques": [
+      "T1003.001"
+    ],
+    "scenario": "lsass-access",
+    "host": "workstation5",
+    "hosts": [
+      "workstation5"
+    ],
+    "start": "2020-10-19T02:56:14.360Z",
+    "end": "2020-10-19T02:56:14.360Z",
+    "time_basis": "sysmon_utc",
+    "evidence_ids": [
+      "38f6564372faacabd15b9f07",
+      "511d26898ef5b1cfbf080bbf"
+    ],
+    "explanation": "The process-access mask includes PROCESS_VM_READ (0x10) for LSASS. Access rights alone do not prove a memory dump; legitimate security software can also match.",
+    "suppressed": false,
+    "suppression": null
+  },
+  {
+    "id": "2da9141a3981aac086a3aedd",
+    "rule_id": "EP-101",
+    "rule_version": 1,
+    "rule_sha256": "e63b68fa0754d400223c9b16e88bbf896edea46e22ab2efe14c087add4cbb6d7",
+    "title": "Scheduled task creation request",
+    "severity": "medium",
+    "techniques": [
+      "T1053.005"
+    ],
+    "scenario": "remote-task",
+    "host": "workstation5.theshire.local",
+    "hosts": [
+      "workstation5.theshire.local"
+    ],
+    "start": "2020-12-19T07:00:22.191Z",
+    "end": "2020-12-19T07:00:22.191Z",
+    "time_basis": "capture_utc",
+    "evidence_ids": [
+      "8746e08efc27c996aba98bba"
+    ],
+    "explanation": "Sysmon records schtasks.exe with a create option. This is a triage signal; approved administration can produce the same command.",
+    "suppressed": false,
+    "suppression": null
+  },
+  {
+    "id": "6e217cade97f0b718181d1f5",
+    "rule_id": "EP-201",
+    "rule_version": 1,
+    "rule_sha256": "da3d57c26ea8e5530a9e4558af616034011aac15e3d2673c7158b6ca54de8ddd",
+    "title": "Task request followed by target registration",
+    "severity": "high",
+    "techniques": [
+      "T1053.005"
+    ],
+    "scenario": "remote-task",
+    "host": "workstation6.theshire.local",
+    "hosts": [
+      "workstation5.theshire.local",
+      "workstation6.theshire.local"
+    ],
+    "start": "2020-12-19T07:00:22.191Z",
+    "end": "2020-12-19T07:00:22.264Z",
+    "time_basis": "capture_utc",
+    "evidence_ids": [
+      "8746e08efc27c996aba98bba",
+      "783d8f74ff8efe610fdfbb9c"
+    ],
+    "explanation": "A task-creation request is followed within 30 seconds by Windows Security event 4698 on the resolved target host with the same task name and clock basis. The join strengthens the timeline, not proof of malicious intent.",
+    "suppressed": false,
+    "suppression": null
+  }
+]

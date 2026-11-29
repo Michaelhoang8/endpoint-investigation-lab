@@ -1,0 +1,135 @@
+{
+  "fixture_version": 1,
+  "fixture_disclosure": "Authored regression fixtures, not observed source telemetry or measured production false-positive rates.",
+  "fixture_results": [
+    {
+      "case": "task-create-positive",
+      "rule_id": "EP-101",
+      "expected_alerts": 1,
+      "observed_alerts": 1,
+      "pass": true
+    },
+    {
+      "case": "task-query-negative",
+      "rule_id": "EP-101",
+      "expected_alerts": 0,
+      "observed_alerts": 0,
+      "pass": true
+    },
+    {
+      "case": "wmi-create-positive",
+      "rule_id": "EP-102",
+      "expected_alerts": 1,
+      "observed_alerts": 1,
+      "pass": true
+    },
+    {
+      "case": "wmi-inventory-negative",
+      "rule_id": "EP-102",
+      "expected_alerts": 0,
+      "observed_alerts": 0,
+      "pass": true
+    },
+    {
+      "case": "lsass-read-positive",
+      "rule_id": "EP-103",
+      "expected_alerts": 1,
+      "observed_alerts": 1,
+      "pass": true
+    },
+    {
+      "case": "lsass-query-only-negative",
+      "rule_id": "EP-103",
+      "expected_alerts": 0,
+      "observed_alerts": 0,
+      "pass": true
+    },
+    {
+      "case": "encoded-command-positive",
+      "rule_id": "EP-104",
+      "expected_alerts": 1,
+      "observed_alerts": 1,
+      "pass": true
+    },
+    {
+      "case": "literal-powershell-negative",
+      "rule_id": "EP-104",
+      "expected_alerts": 0,
+      "observed_alerts": 0,
+      "pass": true
+    },
+    {
+      "case": "task-confirmation-positive",
+      "rule_id": "EP-201",
+      "expected_alerts": 1,
+      "observed_alerts": 1,
+      "pass": true
+    },
+    {
+      "case": "different-task-negative",
+      "rule_id": "EP-201",
+      "expected_alerts": 0,
+      "observed_alerts": 0,
+      "pass": true
+    },
+    {
+      "case": "account-confirmation-positive",
+      "rule_id": "EP-202",
+      "expected_alerts": 1,
+      "observed_alerts": 1,
+      "pass": true
+    },
+    {
+      "case": "different-account-negative",
+      "rule_id": "EP-202",
+      "expected_alerts": 0,
+      "observed_alerts": 0,
+      "pass": true
+    }
+  ],
+  "corpus_observations": [
+    {
+      "rule_id": "EP-101",
+      "alerts": 2,
+      "observed_in_corpus": true
+    },
+    {
+      "rule_id": "EP-102",
+      "alerts": 1,
+      "observed_in_corpus": true
+    },
+    {
+      "rule_id": "EP-103",
+      "alerts": 3,
+      "observed_in_corpus": true
+    },
+    {
+      "rule_id": "EP-104",
+      "alerts": 0,
+      "observed_in_corpus": false
+    },
+    {
+      "rule_id": "EP-201",
+      "alerts": 2,
+      "observed_in_corpus": true
+    },
+    {
+      "rule_id": "EP-202",
+      "alerts": 1,
+      "observed_in_corpus": true
+    }
+  ],
+  "scenario_alert_counts": {
+    "lsass-access": 1,
+    "remote-task": 2,
+    "scheduled-task": 4,
+    "wmi-account": 2
+  },
+  "not_measured": [
+    "Production precision",
+    "Production recall",
+    "False-positive rate",
+    "Coverage of every behavior in a capture"
+  ],
+  "interpretation": "All four selected exercises produce at least one alert. Five rules have captured-event evidence. EP-104 only has authored fixture coverage; parent command lines do not substitute for a missing process-start event."
+}

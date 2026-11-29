@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "disclosure": "Authored regression fixtures, not observed source telemetry or measured production false-positive rates.",
+  "cases": [
+    {
+      "name": "task-create-positive", "rule": "EP-101", "expected": 1,
+      "events": [{"Image": "C:\\Windows\\System32\\schtasks.exe", "CommandLine": "schtasks /Create /TN ReviewTask /TR notepad.exe"}]
+    },
+    {
+      "name": "task-query-negative", "rule": "EP-101", "expected": 0,
+      "events": [{"Image": "C:\\Windows\\System32\\schtasks.exe", "CommandLine": "schtasks /Query /TN ReviewTask"}]
+    },
+    {
+      "name": "wmi-create-positive", "rule": "EP-102", "expected": 1,
+      "events": [{"Image": "C:\\Windows\\System32\\wbem\\WMIC.exe", "CommandLine": "wmic /node:LAB2 process call create notepad.exe"}]
+    },
+    {
+      "name": "wmi-inventory-negative", "rule": "EP-102", "expected": 0,
+      "events": [{"Image": "C:\\Windows\\System32\\wbem\\WMIC.exe", "CommandLine": "wmic /node:LAB2 process list brief"}]
+    },
+    {
+      "name": "lsass-read-positive", "rule": "EP-103", "expected": 1,
+      "events": [{"EventID": 10, "SourceImage": "C:\\Lab\\collector.exe", "TargetImage": "C:\\Windows\\System32\\lsass.exe", "GrantedAccess": "0x1010"}]
+    },
+    {
+      "name": "lsass-query-only-negative", "rule": "EP-103", "expected": 0,
+      "events": [{"EventID": 10, "SourceImage": "C:\\Lab\\collector.exe", "TargetImage": "C:\\Windows\\System32\\lsass.exe", "GrantedAccess": "0x1000"}]
+    },
+    {
+      "name": "encoded-command-positive", "rule": "EP-104", "expected": 1,
+      "events": [{"Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "powershell -EncodedCommand VwByAGkAdABlAC0ASABvAHMAdAAgACcAaABpACcA"}]
+    },
+    {
+      "name": "literal-powershell-negative", "rule": "EP-104", "expected": 0,
+      "events": [{"Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "powershell -Command Get-Date"}]
+    },
+    {
+      "name": "task-confirmation-positive", "rule": "EP-201", "expected": 1,
+      "events": [
+        {"Image": "C:\\Windows\\System32\\schtasks.exe", "CommandLine": "schtasks /create /s LAB2 /tn ReviewTask /tr notepad.exe"},
+        {"EventID": 4698, "SourceName": "Microsoft-Windows-Security-Auditing", "Hostname": "lab2.example", "TaskName": "\\ReviewTask", "@timestamp": "2026-01-01T00:00:10Z"}
+      ]
+    },
+    {
+      "name": "different-task-negative", "rule": "EP-201", "expected": 0,
+      "events": [
+        {"Image": "C:\\Windows\\System32\\schtasks.exe", "CommandLine": "schtasks /create /s LAB2 /tn ReviewTask /tr notepad.exe"},
+        {"EventID": 4698, "SourceName": "Microsoft-Windows-Security-Auditing", "Hostname": "lab2.example", "TaskName": "\\DifferentTask", "@timestamp": "2026-01-01T00:00:10Z"}
+      ]
+    },
+    {
+      "name": "account-confirmation-positive", "rule": "EP-202", "expected": 1,
+      "events": [
+        {"Image": "C:\\Windows\\System32\\wbem\\wmic.exe", "CommandLine": "wmic /node:LAB2 process call create \"net user /add labuser DEMO\""},
+        {"EventID": 4720, "SourceName": "Microsoft-Windows-Security-Auditing", "Hostname": "lab2.example", "TargetUserName": "labuser", "@timestamp": "2026-01-01T00:00:10Z"}
+      ]
+    },
+    {
+      "name": "different-account-negative", "rule": "EP-202", "expected": 0,
+      "events": [
+        {"Image": "C:\\Windows\\System32\\wbem\\wmic.exe", "CommandLine": "wmic /node:LAB2 process call create \"net user /add labuser DEMO\""},
+        {"EventID": 4720, "SourceName": "Microsoft-Windows-Security-Auditing", "Hostname": "lab2.example", "TargetUserName": "different", "@timestamp": "2026-01-01T00:00:10Z"}
+      ]
+    }
+  ]
+}

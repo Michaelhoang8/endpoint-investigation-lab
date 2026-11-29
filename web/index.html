@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Endpoint investigation</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Endpoint investigation home"><span class="brand-mark" aria-hidden="true"></span>Endpoint review</a>
+    <nav aria-label="Workspace">
+      <button data-view="queue" class="nav active">Investigations</button>
+      <button data-view="hunt" class="nav">Event search</button>
+      <button data-view="rules" class="nav">Detection rules</button>
+      <button data-view="quality" class="nav">Source quality</button>
+    </nav>
+    <span class="environment">LOCAL LAB</span>
+  </header>
+  <div id="source-strip" class="source-strip">Loading verified evidence…</div>
+  <main id="workspace" aria-live="polite"></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="raw-dialog">
+    <div class="dialog-header"><h2>Source event</h2><button id="close-raw" aria-label="Close source event">Close</button></div>
+    <p id="raw-caption" class="muted"></p>
+    <pre id="raw-content"></pre>
+  </dialog>
+</body>
+</html>
