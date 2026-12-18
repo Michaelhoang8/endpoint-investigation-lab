@@ -6,14 +6,14 @@ Replay captured Windows telemetry, inspect the records behind each alert, and le
 
 **72,836 source rows · 72,816 unique events · 6 rules · 9 evidence-backed alerts**
 
-This is an independent portfolio project based on a real [AlphaSense Security Operations Analyst II posting](https://job-boards.greenhouse.io/alphasense/jobs/8693315002). The source is actual telemetry recorded by Open Threat Research Forge during controlled research exercises. No attacks were executed to create this project, and the data is not from an employer or production incident.
+The source is actual telemetry recorded by Open Threat Research Forge during controlled research exercises. No attacks were executed to create this project, and the data is not from a production incident.
 
 ## Review the work
 
 - [Recorded investigation walkthrough](docs/recordings/walkthrough.mp4) and [eight screenshots](docs/SCREENSHOTS.md).
 - [Replay results](reports/summary.json), [exact alert evidence](reports/alerts.json) and [separate corpus/fixture evaluation](reports/evaluation.json).
 - [Example case export](reports/example-case-export.json), containing the source records and two demonstration review revisions.
-- [Architecture and design decisions](docs/ARCHITECTURE.md), [triage runbook](docs/RUNBOOK.md) and [interview walkthrough](docs/INTERVIEW.md).
+- [Architecture and design decisions](docs/ARCHITECTURE.md) and [triage runbook](docs/RUNBOOK.md).
 - [Dataset provenance and licence](docs/DATA-SOURCES.md), including pinned download URLs and archive/member hashes.
 
 ## Run locally
@@ -70,15 +70,6 @@ Omit `--no-record` to regenerate screenshots and video; that also requires `ffmp
 
 ## Job relationship
 
-The employer posting was available with its application form on **29 November 2026**. It is a Canada-remote role requiring Pacific-hours availability; Alberta is among the listed eligible provinces. The role asks for **2–4+ years of relevant experience**, so this is a stretch-role learning project, not a substitute for that experience. [Dated job record](docs/job-source.json).
-
-| Relevant responsibility | Repository evidence |
-|---|---|
-| Endpoint alert triage and investigation | Queue, contributing-event timeline and source inspection |
-| Correlate logs and establish scope | Two cross-host rules with explicit entity/time constraints |
-| Write defensible case notes and handoffs | Assessment form, revision journal, export and runbook |
-| Improve detection quality | Versioned rules, regression fixtures and honest coverage gaps |
-
-The project covers endpoint investigation. It does not claim experience with the employer's cloud, identity, SIEM or EDR systems. Built with AI assistance; source, tests and captured evidence are included so the work can be inspected and explained.
+The project covers endpoint investigation. Built with AI assistance; source, tests and captured evidence are included so the work can be inspected and explained.
 
 Original code: [MIT](LICENSE). Captured data: retained [OTRF licence](data/OTRF-LICENSE.txt) and [licence discrepancy note](docs/DATA-SOURCES.md#licence-record).
