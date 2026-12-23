@@ -68,7 +68,7 @@ python scripts/capture_evidence.py --browser chromium --no-record
 
 Omit `--no-record` to regenerate screenshots and video; that also requires `ffmpeg`. The default local browser is Microsoft Edge. [Browser evidence](tests/browser-validation.json) records 15 checks and screenshot hashes. Export validation checks the exact browser-generated Blob and download event; native download-to-filesystem transfer was not verified. The [CI workflow](.github/workflows/validate.yml) runs unit/integration tests, deterministic replay, fixture evaluation and real Chromium interactions on Ubuntu 24.04.
 
-## Job relationship
+## About this project
 
 The project covers endpoint investigation. Built with AI assistance; source, tests and captured evidence are included so the work can be inspected and explained.
 
