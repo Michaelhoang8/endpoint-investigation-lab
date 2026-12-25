@@ -3,6 +3,22 @@
 const state = { view: "queue", alerts: [], summary: null, selected: null, package: null, tab: "evidence", filter: "all", request: 0 };
 const workspace = document.querySelector("#workspace");
 const dialog = document.querySelector("#raw-dialog");
+// The rules keep their exact wording in rules/endpoint-rules.json. This is how the page says it.
+const PLAIN = {
+  "EP-101": ["A program was set to run later", "Someone used schtasks to make a scheduled task. Office admins do this too, so it’s a reason to look, not proof."],
+  "EP-102": ["One computer told another to run something", "A computer asked a different computer to start a program. Check what it asked for, then check the other computer."],
+  "EP-103": ["A program reached into saved passwords", "A program opened LSASS, which holds sign-in details, with permission to read its memory. Security software does this too."],
+  "EP-104": ["PowerShell ran a scrambled command", "The command was encoded so you can’t read it at a glance. That’s not always bad. This page never runs it or decodes it."],
+  "EP-201": ["A task was sent to another computer, and it showed up there", "Within 30 seconds of the request, the other computer recorded a new task with the same name."],
+  "EP-202": ["One computer told another to make an account, and it did", "Within 30 seconds of the request, the other computer recorded a new account with the same name."],
+};
+const EXERCISE = { "wmi-account": "The secret account", "remote-task": "The task from another computer", "scheduled-task": "The scheduled task", "lsass-access": "The password memory" };
+const title = item => (PLAIN[item.rule_id || item.id] || [item.title])[0];
+const why = item => (PLAIN[item.rule_id || item.id] || [0, item.explanation])[1];
+const exercise = name => EXERCISE[name] || name;
+const LEVEL = { high: "Look now", medium: "Look soon" };
+const STATUS = { open: "New", investigating: "Looking into it", escalated: "Passed on", closed: "Closed", unassessed: "Not decided", suspicious: "Suspicious", benign: "Harmless", false_positive: "False alarm" };
+const word = value => STATUS[value] || value;
 const number = new Intl.NumberFormat("en-CA");
 
 // Telemetry, commands and analyst notes always enter the DOM as text nodes.
@@ -37,14 +53,14 @@ async function api(path, options) {
 }
 
 function time(value) {
-  return value ? value.replace("T", " ").replace("Z", " UTC").replace("+00:00", " UTC") : "Unresolved timezone";
+  return value ? value.replace("T", " ").replace("Z", " UTC").replace("+00:00", " UTC") : "Time zone not recorded";
 }
 
 function shortHost(value) { return value.replace(".theshire.local", ""); }
-function clockLabel(value) { return { capture_utc: "Capture UTC", sysmon_utc: "Sysmon UTC", event_utc: "Event UTC", unresolved: "Unresolved" }[value] || value; }
+function clockLabel(value) { return { capture_utc: "when it was collected", sysmon_utc: "Sysmon’s clock", event_utc: "the event’s own clock", unresolved: "no clear clock" }[value] || value; }
 function tag(text, kind = "") { return element("span", { class: `tag ${kind}` }, text); }
 
-function openRaw(value, caption = "Source fields are untrusted text; commands are never executed.") {
+function openRaw(value, caption = "Commands in here are only shown, never run.") {
   document.querySelector("#raw-caption").textContent = caption;
   document.querySelector("#raw-content").textContent = JSON.stringify(value, null, 2);
   dialog.showModal();
@@ -62,33 +78,33 @@ async function refresh() {
   [state.summary, state.alerts] = await Promise.all([api("/api/summary"), api("/api/alerts")]);
   const summary = state.summary;
   document.querySelector("#source-strip").replaceChildren(
-    element("span", {}, element("strong", {}, number.format(summary.normalized_events)), " captured events"),
-    element("span", {}, "4 research exercises · OTRF"),
-    element("span", {}, number.format(summary.unresolved_timestamps), " unresolved timestamps"),
-    element("span", {}, "Offline replay · September–December 2020")
+    element("span", {}, element("strong", {}, number.format(summary.normalized_events)), " real records"),
+    element("span", {}, "4 staged break-ins"),
+    element("span", {}, number.format(summary.unresolved_timestamps), " with no clear time"),
+    element("span", {}, "Recorded September to December 2020")
   );
   state.selected ||= state.alerts.find(alert => alert.rule_id === "EP-202")?.id || state.alerts[0]?.id;
 }
 
 function queueView() {
   const filtered = state.alerts.filter(alert => state.filter === "all" || (state.filter === "correlated" ? alert.rule_id.startsWith("EP-2") : alert.review.status === state.filter));
-  const select = element("select", { "aria-label": "Filter investigations", onchange: event => { state.filter = event.target.value; queueView(); } },
-    ["all", "correlated", "open", "investigating", "escalated", "closed"].map(value => element("option", { value }, value === "all" ? "All investigations" : value === "correlated" ? "Correlated activity" : value[0].toUpperCase() + value.slice(1))));
+  const select = element("select", { "aria-label": "Which cases to show", onchange: event => { state.filter = event.target.value; queueView(); } },
+    ["all", "correlated", "open", "investigating", "escalated", "closed"].map(value => element("option", { value }, value === "all" ? "Every case" : value === "correlated" ? "Seen on two computers" : word(value))));
   select.value = state.filter;
   const list = element("div", { class: "case-list" }, filtered.map(alert => element("button", {
     class: `case-row ${alert.id === state.selected ? "selected" : ""}`,
     "data-case": alert.id,
     onclick: () => { state.selected = alert.id; state.tab = "evidence"; queueView(); }
   },
-  element("div", { class: "row-top" }, tag(alert.severity, alert.severity), element("span", { class: "mono count" }, alert.rule_id)),
-  element("h3", {}, alert.title),
-  element("div", { class: "case-meta" }, alert.hosts.map(shortHost).join(" / "), element("br"), alert.scenario, " · ", alert.review.status)
+  element("div", { class: "row-top" }, tag(LEVEL[alert.severity] || alert.severity, alert.severity), element("span", { class: "count" }, word(alert.review.status))),
+  element("h3", {}, title(alert)),
+  element("div", { class: "case-meta" }, alert.hosts.map(shortHost).join(" and "), element("br"), exercise(alert.scenario))
   )));
-  if (!filtered.length) list.append(element("p", { class: "empty" }, "No investigations match this filter."));
+  if (!filtered.length) list.append(element("p", { class: "empty" }, "No cases like that."));
   workspace.replaceChildren(element("div", { class: "queue-layout" },
-    element("aside", { class: "queue", "aria-label": "Investigation queue" },
-      element("div", { class: "queue-header" }, element("h2", {}, "Investigations", element("span", { class: "count" }, `${filtered.length} cases`)), select), list),
-    element("section", { class: "case-main", id: "case-main", "aria-label": "Selected investigation" })
+    element("aside", { class: "queue", "aria-label": "Cases" },
+      element("div", { class: "queue-header" }, element("h2", {}, "Cases", element("span", { class: "count" }, `${filtered.length} to read`)), select), list),
+    element("section", { class: "case-main", id: "case-main", "aria-label": "The case you picked" })
   ));
   if (window.innerWidth <= 760) list.querySelector(".selected")?.scrollIntoView({ block: "nearest", inline: "center" });
   if (state.selected) loadCase().catch(error => toast(error.message, true));
@@ -107,23 +123,22 @@ function renderCase() {
   if (!main) return;
   const { alert, review } = state.package;
   const heading = element("div", { class: "case-heading" },
-    element("div", {}, element("span", { class: "eyebrow mono" }, `${alert.rule_id} / VERSION ${alert.rule_version}`),
-      element("h1", {}, alert.title),
-      element("div", { class: "metadata" }, tag(alert.severity, alert.severity), tag(review.status, review.status === "escalated" ? "good" : ""), element("span", {}, alert.techniques.join(" · ")))),
+    element("div", {}, element("h1", {}, title(alert)),
+      element("div", { class: "metadata" }, tag(LEVEL[alert.severity] || alert.severity, alert.severity), tag(word(review.status), review.status === "escalated" ? "good" : ""), element("span", {}, `Rule ${alert.rule_id}, MITRE ATT&CK ${alert.techniques.join(" and ")}`))),
     element("div", { class: "actions" },
-      element("button", { onclick: () => loadCase().catch(error => toast(error.message, true)) }, "Reload case"),
-      element("button", { onclick: () => download(state.package, `case-${alert.id}.json`) }, "Export case")));
-  const tabs = element("div", { class: "subtabs", role: "tablist", "aria-label": "Case sections" },
-    ["evidence", "review"].map(tab => element("button", { class: state.tab === tab ? "active" : "", role: "tab", "aria-selected": String(state.tab === tab), onclick: () => { state.tab = tab; renderCase(); } }, tab === "evidence" ? "Evidence timeline" : "Assessment & handoff")));
+      element("button", { onclick: () => loadCase().catch(error => toast(error.message, true)) }, "Refresh"),
+      element("button", { onclick: () => download(state.package, `case-${alert.id}.json`) }, "Download")));
+  const tabs = element("div", { class: "subtabs", role: "tablist", "aria-label": "Parts of the case" },
+    ["evidence", "review"].map(tab => element("button", { class: state.tab === tab ? "active" : "", role: "tab", "aria-selected": String(state.tab === tab), onclick: () => { state.tab = tab; renderCase(); } }, tab === "evidence" ? "What happened" : "Your notes")));
   main.replaceChildren(heading, tabs, state.tab === "evidence" ? evidenceView() : reviewView());
 }
 
 function evidenceView() {
   const { alert, evidence } = state.package;
   const wrapper = element("div");
-  wrapper.append(element("div", { class: "reason" }, element("p", {}, alert.explanation),
-    element("p", { class: "caution" }, alert.time_basis === "capture_utc" ? "Ordering uses the capture clock. Cross-source timing supports investigation; it does not establish causality." : "Ordering uses the recorded Sysmon UTC clock. Unresolved local timestamps are excluded from correlation.")));
-  wrapper.append(element("div", { class: "section-head" }, element("h2", {}, `${evidence.length} contributing events`), element("span", {}, `${alert.hosts.length} endpoint${alert.hosts.length > 1 ? "s" : ""} · ${clockLabel(alert.time_basis)}`)));
+  wrapper.append(element("div", { class: "reason" }, element("p", {}, why(alert)),
+    element("p", { class: "caution" }, alert.time_basis === "capture_utc" ? "These are in the order they were collected. One coming after another doesn’t prove it was the cause." : "These are in the order Sysmon recorded them.")));
+  wrapper.append(element("div", { class: "section-head" }, element("h2", {}, `The proof: ${evidence.length} record${evidence.length === 1 ? "" : "s"}`), element("span", {}, `${alert.hosts.length} computer${alert.hosts.length > 1 ? "s" : ""}, timed by ${clockLabel(alert.time_basis)}`)));
   const timeline = element("div", { class: "timeline" });
   for (const item of evidence) {
     const event = item.event;
@@ -132,26 +147,26 @@ function evidenceView() {
       if (!value) return;
       fields.append(element("dt", {}, label), element("dd", {}, element(command ? "pre" : "span", { class: command ? "command" : "mono" }, value)));
     };
-    add("Provider", `${event.provider} · ${event.event_code}`);
-    add("Process", event.image);
-    add("Parent", event.parent_image);
-    add("Command", event.command_line, true);
+    add("Recorded by", `${event.provider}, event ${event.event_code}`);
+    add("Program", event.image);
+    add("Started by", event.parent_image);
+    add("Words typed", event.command_line, true);
     add("Task", event.task_name);
     add("Account", event.account_name || event.user);
-    add("Target", event.target_image);
-    add("Access mask", event.granted_access);
+    add("Reached into", event.target_image);
+    add("Permission", event.granted_access);
     timeline.append(element("article", { class: "event" },
       element("div", { class: "event-header" }, element("strong", { class: "mono" }, event.host), element("time", {}, time(event.recorded_at))),
       fields,
-      element("div", { class: "event-footer" }, element("code", {}, `event ${event.id} · source line ${event.line}`),
-        element("button", { onclick: () => openRaw(item.raw, `${event.scenario}, source line ${event.line}. Retained captured fields; never executed.`) }, "View source event"))));
+      element("div", { class: "event-footer" }, element("code", {}, `Record ${event.id}, line ${event.line}`),
+        element("button", { onclick: () => openRaw(item.raw, `${exercise(event.scenario)}, line ${event.line} of the recording. Commands in here are only shown, never run.`) }, "See the original"))));
   }
   wrapper.append(timeline);
   return wrapper;
 }
 
 function labeledSelect(label, name, options, selected) {
-  const select = element("select", { name, "aria-label": label }, options.map(value => element("option", { value }, value.replaceAll("_", " "))));
+  const select = element("select", { name, "aria-label": label }, options.map(value => element("option", { value }, word(value))));
   select.value = selected;
   return element("label", {}, label, select);
 }
@@ -159,17 +174,17 @@ function labeledSelect(label, name, options, selected) {
 function reviewView() {
   const { review, history, alert } = state.package;
   const form = element("form", { class: "review-form" });
-  const rationale = element("textarea", { name: "rationale", required: "", minlength: "20", maxlength: "4000", placeholder: "Evidence, interpretation, uncertainty and next action…" });
+  const rationale = element("textarea", { name: "rationale", required: "", minlength: "20", maxlength: "4000", placeholder: "What you saw, what you think it means, and what should happen next" });
   rationale.value = review.rationale;
   form.append(
-    element("p", { class: "muted" }, "Record an analyst assessment with supporting evidence. This annotation does not change the source logs or corpus labels."),
+    element("p", { class: "muted" }, "Write down what you think, so the next person can pick it up. The records themselves never change."),
     element("div", { class: "form-row" },
-      labeledSelect("Case status", "status", ["open", "investigating", "escalated", "closed"], review.status),
-      labeledSelect("Assessment", "disposition", ["unassessed", "suspicious", "benign", "false_positive"], review.disposition),
-      element("label", {}, "Analyst label", element("input", { name: "analyst", value: review.analyst || "Portfolio analyst", required: "", maxlength: "80" }))),
-    element("label", {}, "Evidence and handoff notes", rationale),
-    element("div", { class: "metadata" }, element("span", {}, `Revision ${review.version}`), element("span", {}, "Every saved assessment creates a durable journal entry.")),
-    element("button", { type: "submit", class: "primary" }, "Save assessment")
+      labeledSelect("Where it stands", "status", ["open", "investigating", "escalated", "closed"], review.status),
+      labeledSelect("Your call", "disposition", ["unassessed", "suspicious", "benign", "false_positive"], review.disposition),
+      element("label", {}, "Your name", element("input", { name: "analyst", value: review.analyst || "Me", required: "", maxlength: "80" }))),
+    element("label", {}, "Notes", rationale),
+    element("div", { class: "metadata" }, element("span", {}, `Version ${review.version}`), element("span", {}, "Every save is kept.")),
+    element("button", { type: "submit", class: "primary" }, "Save notes")
   );
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -181,25 +196,25 @@ function reviewView() {
       await api(`/api/reviews/${alert.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       await refresh();
       queueView();
-      toast("Assessment saved. The revision is recorded in the case journal.");
+      toast("Notes saved.");
     } catch (error) {
       toast(error.message, true);
     } finally {
       button.disabled = false;
     }
   });
-  const section = element("div", {}, form, element("div", { class: "section-head" }, element("h2", {}, "Case journal"), element("span", {}, `${history.length} saved revision${history.length === 1 ? "" : "s"}`)));
-  if (!history.length) section.append(element("p", { class: "muted" }, "No assessment recorded."));
+  const section = element("div", {}, form, element("div", { class: "section-head" }, element("h2", {}, "Everything saved so far"), element("span", {}, `${history.length} save${history.length === 1 ? "" : "s"}`)));
+  if (!history.length) section.append(element("p", { class: "muted" }, "Nothing yet."));
   for (const entry of [...history].reverse()) section.append(element("article", { class: "history" },
-    element("div", { class: "metadata" }, tag(entry.status), element("span", {}, `${entry.analyst} · revision ${entry.version}`), element("time", {}, time(entry.updated_at))), element("p", {}, entry.rationale)));
+    element("div", { class: "metadata" }, tag(word(entry.status)), element("span", {}, `${entry.analyst}, version ${entry.version}`), element("time", {}, time(entry.updated_at))), element("p", {}, entry.rationale)));
   return section;
 }
 
 function huntView() {
   const result = element("div", { id: "hunt-results" });
-  const host = element("select", { name: "host", "aria-label": "Endpoint filter" }, element("option", { value: "" }, "All endpoints"), state.summary.hosts.map(value => element("option", { value }, value)));
-  const phrase = element("input", { name: "q", placeholder: "Process, account, task or event ID", maxlength: "200" });
-  const form = element("form", { class: "search-form" }, element("label", {}, "Literal text search", phrase), element("label", {}, "Endpoint", host), element("button", { class: "primary" }, "Search events"));
+  const host = element("select", { name: "host", "aria-label": "Which computer" }, element("option", { value: "" }, "Every computer"), state.summary.hosts.map(value => element("option", { value }, value)));
+  const phrase = element("input", { name: "q", placeholder: "A program, a name, or an event number", maxlength: "200" });
+  const form = element("form", { class: "search-form" }, element("label", {}, "Find these words", phrase), element("label", {}, "On this computer", host), element("button", { class: "primary" }, "Search"));
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const query = new URLSearchParams(new FormData(form));
@@ -211,13 +226,13 @@ function huntView() {
         element("td", { class: "mono" }, time(row.recorded_at)), element("td", {}, row.host),
         element("td", { class: "mono" }, row.event_code),
         element("td", {}, (row.command_line || row.image || row.task_name || row.account_name || row.provider).slice(0, 240)),
-        element("td", {}, element("button", { onclick: () => openRaw(row, "Normalized event fields. The source line and event ID link this record to the archive.") }, "Inspect"))));
-      result.replaceChildren(element("p", { class: "muted" }, `${number.format(response.total)} matching events. Showing the first ${response.events.length} in recorded-time order (maximum ${response.limit}).`),
-        element("div", { class: "table-wrap" }, element("table", { class: "search-table" }, element("thead", {}, element("tr", {}, ["Recorded time", "Endpoint", "Code", "Activity", "Evidence"].map(value => element("th", {}, value)))), body)));
+        element("td", {}, element("button", { onclick: () => openRaw(row, "The record after tidying up. Commands in here are only shown, never run.") }, "Look"))));
+      result.replaceChildren(element("p", { class: "muted" }, `${number.format(response.total)} found.${response.total > response.events.length ? ` Here are the first ${response.events.length}.` : ""}`),
+        element("div", { class: "table-wrap" }, element("table", { class: "search-table" }, element("thead", {}, element("tr", {}, ["Time", "Computer", "Event", "What it says", ""].map(value => element("th", {}, value)))), body)));
     } catch (error) { toast(error.message, true); }
   });
-  workspace.replaceChildren(element("section", { class: "page" }, element("h1", {}, "Event search"),
-    element("p", {}, "Search all normalized source events, including events without a resolved timestamp. Search terms are literal text, not executable SQL."), form, result));
+  workspace.replaceChildren(element("section", { class: "page" }, element("h1", {}, "Search every record"),
+    element("p", {}, "All 72,816 records from the four recordings. Try “backdoor”."), form, result));
 }
 
 async function rulesView() {
@@ -227,13 +242,13 @@ async function rulesView() {
   for (const rule of rules) {
     const hits = state.summary.rule_hits[rule.id] || 0;
     list.append(element("article", { class: "rule-card" },
-      element("header", {}, element("div", {}, element("span", { class: "eyebrow mono" }, `${rule.id} / v${rule.version}`), element("h2", {}, rule.title)), tag(hits ? `${hits} corpus alert${hits === 1 ? "" : "s"}` : "Fixture coverage only", hits ? "good" : "medium")),
-      element("p", {}, rule.explanation),
-      element("p", { class: "metadata" }, `${rule.kind} · ${rule.window_seconds}s window · ${rule.techniques.join(" · ")}`),
-      element("details", {}, element("summary", {}, "Inspect rule definition"), element("pre", {}, JSON.stringify(rule, null, 2)))));
+      element("header", {}, element("div", {}, element("h2", {}, title(rule))), tag(hits ? `Went off ${hits === 1 ? "once" : `${hits} times`}` : "Never went off here", hits ? "good" : "medium")),
+      element("p", {}, why(rule)),
+      element("p", { class: "metadata" }, `Rule ${rule.id}, MITRE ATT&CK ${rule.techniques.join(" and ")}`),
+      element("details", {}, element("summary", {}, "See the exact rule"), element("pre", {}, JSON.stringify(rule, null, 2)))));
   }
-  workspace.replaceChildren(element("section", { class: "page" }, element("h1", {}, "Detection rules"),
-    element("p", {}, "Six versioned rules. Corpus hits show observed scenario coverage; they are not production precision or recall. The encoded-command rule has authored regression coverage but no matching start event in these captures."), list));
+  workspace.replaceChildren(element("section", { class: "page" }, element("h1", {}, "What sets off an alarm"),
+    element("p", {}, "There are six rules. Five went off in these recordings. The scrambled-command one is only tested with made-up records, because nothing in here matches it. Four staged break-ins can’t tell you how often a rule would be wrong in a real office."), list));
 }
 
 async function qualityView() {
@@ -241,17 +256,17 @@ async function qualityView() {
   if (state.view !== "quality") return;
   const summary = state.summary;
   const body = element("tbody", {}, summary.sources.map(source => element("tr", {},
-    element("td", {}, source.scenario), element("td", {}, number.format(source.rows_seen)), element("td", {}, number.format(source.rows_inserted)), element("td", {}, source.duplicates), element("td", {}, source.quarantined))));
-  const counts = [[summary.source_rows, "Source rows"], [summary.duplicate_events, "Exact duplicates"], [summary.unresolved_timestamps, "Unresolved timestamps"], [summary.quality_warnings.capture_sysmon_difference_over_5s || 0, "Clock differences >5s"]];
-  workspace.replaceChildren(element("section", { class: "page" }, element("h1", {}, "Source quality"),
-    element("p", {}, "Actual Windows telemetry from four OTRF research exercises. The archived files are retained byte for byte and verified before every replay."),
+    element("td", {}, exercise(source.scenario)), element("td", {}, number.format(source.rows_seen)), element("td", {}, number.format(source.rows_inserted)), element("td", {}, source.duplicates), element("td", {}, source.quarantined))));
+  const counts = [[summary.source_rows, "Records"], [summary.duplicate_events, "Exact copies, removed"], [summary.unresolved_timestamps, "No clear time"], [summary.quality_warnings.capture_sysmon_difference_over_5s || 0, "Two clocks more than 5 seconds apart"]];
+  workspace.replaceChildren(element("section", { class: "page" }, element("h1", {}, "About the records"),
+    element("p", {}, "Security researchers staged four break-ins on their own test network and shared what Windows recorded. The files are checked against their fingerprints every time."),
     element("div", { class: "quality-summary" }, counts.map(([value, label]) => element("div", {}, element("strong", {}, number.format(value)), element("span", {}, label)))),
-    element("div", { class: "table-wrap" }, element("table", {}, element("thead", {}, element("tr", {}, ["Captured exercise", "Source rows", "Unique events", "Duplicates", "Quarantine"].map(value => element("th", {}, value)))), body)),
-    element("div", { class: "note" }, element("h2", {}, "Clock policy"), element("p", {}, "Prefer capture timestamps with an explicit offset, then Sysmon UtcTime, then offset-bearing TimeCreated. Naive local times stay unresolved. Correlations require the same clock basis, source scenario, resolved entity and strictly increasing millisecond time."), element("p", { class: "muted" }, "The capture/Sysmon difference combines delivery delay, timestamp interpretation and clock differences. It is not a measured ingestion latency. Capture-clock ordering does not prove event causality.")),
-    element("div", { class: "note" }, element("h2", {}, "Provenance and labels"), element("p", {}, quality.source.data_kind),
-      element("p", {}, "Publisher revision: ", element("code", {}, quality.source.revision)),
+    element("div", { class: "table-wrap" }, element("table", {}, element("thead", {}, element("tr", {}, ["Recording", "Records", "Kept", "Copies", "Unreadable"].map(value => element("th", {}, value)))), body)),
+    element("div", { class: "note" }, element("h2", {}, "Which clock to trust"), element("p", {}, "A record can carry several times. The one from when it was collected wins, then Sysmon’s, then Windows’ own if it says its time zone. If there’s no time zone, the record is kept but never used to say what came first."), element("p", { class: "muted" }, "When two clocks disagree, it could be a delay, a wrong clock, or both. The records don’t say which.")),
+    element("div", { class: "note" }, element("h2", {}, "Where they come from"), element("p", {}, quality.source.data_kind),
+      element("p", {}, "Version: ", element("code", {}, quality.source.revision)),
       element("p", {}, "Licence: ", quality.source.licence, ". ", quality.source.licence_note),
-      element("button", { onclick: () => download(quality.source, "source-manifest.json") }, "Export source manifest"))));
+      element("button", { onclick: () => download(quality.source, "source-manifest.json") }, "Download the source list"))));
 }
 
 async function navigate(view) {
@@ -266,5 +281,5 @@ async function navigate(view) {
 document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.view).catch(error => toast(error.message, true))));
 
 refresh().then(() => navigate("queue")).catch(error => {
-  workspace.replaceChildren(element("p", { class: "empty" }, "Could not load evidence: ", error.message));
+  workspace.replaceChildren(element("p", { class: "empty" }, "Couldn’t load the records: ", error.message));
 });

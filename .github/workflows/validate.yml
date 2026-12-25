@@ -1,4 +1,4 @@
-name: Validate captured evidence and investigation workflow
+name: Checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -11,6 +11,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -v
+      - name: The mystery page can be solved
+        run: node --test clues/case.test.js
       - run: python -m endpointlab build
       - run: python scripts/evaluate_corpus.py
       - name: Compare deterministic replay output

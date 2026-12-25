@@ -205,13 +205,13 @@
     "status": "escalated",
     "disposition": "suspicious",
     "rationale": "Recorded lab exercise: WMI on WORKSTATION5 names the new account; Windows Security event 4720 confirms creation on WORKSTATION6. Verify authorization and owner before any containment. Capture-clock order is supporting evidence, not proof of causality. Handoff: review both endpoint records and retain the source archives.",
-    "analyst": "Portfolio analyst",
+    "analyst": "Example",
     "updated_at": "2026-11-29T03:31:42+00:00"
   },
   "history": [
     {
       "alert_id": "70cc8f42452e7f1ef7e12e34",
-      "analyst": "Portfolio analyst",
+      "analyst": "Example",
       "disposition": "suspicious",
       "rationale": "Recorded lab exercise: WMI on WORKSTATION5 names the new account; Windows Security event 4720 confirms creation on WORKSTATION6. Verify authorization and owner before any containment. Capture-clock order is supporting evidence, not proof of causality.",
       "status": "investigating",
@@ -220,7 +220,7 @@
     },
     {
       "alert_id": "70cc8f42452e7f1ef7e12e34",
-      "analyst": "Portfolio analyst",
+      "analyst": "Example",
       "disposition": "suspicious",
       "rationale": "Recorded lab exercise: WMI on WORKSTATION5 names the new account; Windows Security event 4720 confirms creation on WORKSTATION6. Verify authorization and owner before any containment. Capture-clock order is supporting evidence, not proof of causality. Handoff: review both endpoint records and retain the source archives.",
       "status": "escalated",
@@ -228,5 +228,5 @@
       "version": 2
     }
   ],
-  "disclosure": "Local portfolio investigation of recorded lab activity. Analyst dispositions are demonstration assessments, not corpus ground-truth labels."
+  "disclosure": "Recorded activity from a research lab. The notes and verdicts are examples, not official answers."
 }

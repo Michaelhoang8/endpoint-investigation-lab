@@ -228,4 +228,4 @@ def alert_package(connection, alert_id):
         evidence.append({"event": json.loads(event_row[0]), "raw": json.loads(event_row[1])})
     history = [json.loads(item[0]) for item in connection.execute("SELECT body FROM review_history WHERE alert_id=? ORDER BY version", (alert_id,))]
     return {"alert": alert, "active": bool(row[1]), "evidence": evidence, "review": review(connection, alert_id), "history": history,
-            "disclosure": "Local portfolio investigation of recorded lab activity. Analyst dispositions are demonstration assessments, not corpus ground-truth labels."}
+            "disclosure": "Recorded activity from a research lab. The notes and verdicts are examples, not official answers."}

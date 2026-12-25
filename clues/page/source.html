@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One of these is a break-in</title>
+<style>
+@font-face{font-family:Show;src:url(data:font/woff2;base64,@@SHOW@@) format("woff2")}
+@font-face{font-family:Text;src:url(data:font/woff2;base64,@@TEXT@@) format("woff2");font-weight:100 900}
+@font-face{font-family:Type;src:url(data:font/woff2;base64,@@TYPE@@) format("woff2");font-weight:700}
+:root{--ink:#1e1a17;--cork:#c99a5b;--dark:#8a5f2c;--red:#d3202a;--paper:#fffdf6;--note:#ffe873}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cork);color:var(--ink);font:500 1.1rem/1.45 Text,sans-serif}
+h1,h2{font-family:Show,serif;font-weight:400;margin:0;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(2.3rem,6.3vw,5.6rem)}
+h2{font-size:clamp(1.4rem,2.4vw,2rem)}
+p{margin:0;max-width:66ch}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+.in{max-width:1380px;margin:auto;padding:0 clamp(14px,3.6vw,48px)}
+.news{background:var(--paper);margin-top:34px;padding:clamp(20px,3vw,40px) clamp(20px,3.4vw,48px);transform:rotate(-.6deg);box-shadow:0 7px 0 var(--dark);position:relative}
+.news::before,.pin::before{content:"";position:absolute;left:50%;top:-9px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8d8d 0 5px,var(--red) 6px)}
+.news>*{transform:rotate(.6deg)}
+.news hr{border:0;border-top:4px solid var(--ink);border-bottom:1.5px solid var(--ink);height:8px;margin:16px 0}
+.news p{font-size:1.24rem;max-width:74ch}
+.desk{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:34px;align-items:start;padding-top:36px}
+.files{background:var(--paper);box-shadow:0 7px 0 var(--dark);padding:22px 24px 26px;display:grid;gap:16px;min-width:0}
+.pick{display:flex;flex-wrap:wrap;gap:7px}
+.pick b{width:100%;font-weight:750}
+.pick button{border:2px solid var(--ink);background:#fff;border-radius:6px;padding:4px 11px;font-weight:600}
+.pick button span{font-weight:450;font-variant-numeric:tabular-nums;margin-left:4px}
+.pick button[aria-pressed=true]{background:var(--ink);color:#fff}
+.pick button:disabled{opacity:.36;cursor:default}
+.find{display:grid;grid-template-columns:1fr auto;gap:9px}
+.find input{border:2px solid var(--ink);border-radius:6px;padding:9px 13px;background:#fff;min-width:0;width:100%}
+.find button{border:2px solid var(--ink);border-radius:6px;background:#fff;padding:6px 15px;font-weight:700}
+canvas{display:block;width:100%;border:2px solid var(--ink);background:#fff}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap}
+.sum strong{font:400 clamp(1.9rem,4vw,3rem)/1 Show,serif}
+#list{list-style:none;margin:0;padding:0;display:grid}
+#list li{border-top:1.5px solid #cfc5b2;padding:10px 0;display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:4px 14px;align-items:start}
+#list time{font:700 1rem/1.5 Type,monospace}
+#list p{overflow-wrap:anywhere}
+#list small{font-size:1rem;color:#5e5348}
+#list button,.hint{border:2px solid var(--ink);background:var(--note);border-radius:6px;padding:4px 12px;font-weight:750;white-space:nowrap}
+.board{position:sticky;top:16px;display:grid;gap:20px;background:#b98545;border:12px solid #6d4517;padding:26px 20px 22px}
+.pin{position:relative;background:var(--note);padding:17px 18px 14px;box-shadow:0 4px 0 #7a4f1c;display:grid;gap:7px}
+.pin:nth-child(odd){transform:rotate(-1deg)}.pin:nth-child(even){transform:rotate(.9deg)}
+.pin.done{background:#fff}
+.pin h3{margin:0;font:750 1.13rem/1.25 Text,sans-serif}
+.pin q{font:700 1.02rem/1.35 Type,monospace;quotes:none;overflow-wrap:anywhere;border-left:5px solid var(--red);padding-left:10px}
+.pin+.pin::after{content:"";position:absolute;left:calc(50% + 1px);top:-24px;width:3px;height:22px;background:var(--red);transform:rotate(6deg)}
+#no{background:var(--ink);color:#fff;padding:10px 14px}
+.end{background:var(--paper);box-shadow:0 7px 0 var(--dark);margin-top:40px;padding:clamp(20px,3vw,40px) clamp(20px,3.4vw,48px)}
+.end ol{list-style:none;margin:20px 0;padding:0;display:grid;gap:0}
+.end li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:18px;padding:11px 0;border-top:1.5px solid #cfc5b2}
+.end li b{font:700 1.08rem/1.45 Type,monospace}
+.after{padding-top:36px;padding-bottom:56px;display:grid;grid-template-columns:1fr 1fr;gap:26px 50px;align-items:start;font-weight:550}
+.after>div{display:grid;gap:12px}
+summary{cursor:pointer;font-weight:800}
+.after ul{padding-left:21px;margin:9px 0 0;display:grid;gap:7px}
+a{color:var(--ink)}
+[hidden]{display:none!important}
+@media(max-width:980px){.desk,.after{grid-template-columns:minmax(0,1fr)}.board{position:relative;top:0;grid-row:1}}
+@media(max-width:560px){#list li{grid-template-columns:minmax(0,1fr) auto}#list li div{grid-column:1/-1;grid-row:2}.end li{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+<header class="in"><div class="news"><h1>12,278 things happened. One is a break-in.</h1><hr>
+<p>This is a minute on a small office network: three computers, and every single thing they wrote down. Somewhere in there, somebody makes themselves a secret account. Narrow it down, find the proof, and pin it to the board.</p></div></header>
+<main class="in">
+<div class="desk"><section class="files"><h2>Search the records</h2>
+<div class="pick" id="kinds"></div><div class="pick" id="wheres"></div><div class="pick" id="whos"></div>
+<div class="find"><input id="words" type="search" placeholder="Search for a word" aria-label="Search for a word"><button id="clear">Clear all</button></div>
+<div class="sum"><strong id="left"></strong><span id="sum"></span></div>
+<canvas id="pile" role="img"></canvas>
+<ul id="list"></ul></section>
+<section class="board" id="board" aria-live="polite"></section></div>
+<section class="end" id="end" hidden></section>
+<section class="after"><div><h2>How people do this for real</h2><p>Nobody reads twelve thousand records. You start with a question, throw away the kinds of record that can’t answer it, and follow names and times from one clue to the next. Security analysts work the same way, with bigger piles.</p>
+<p>It’s also why the obvious alarm isn’t the whole story. “New account made” is a common alarm, and it would go off here. It wouldn’t tell you what happened a moment later.</p></div>
+<div><details open><summary>Good to know</summary><ul>
+<li>Every record here is real. Security researchers did this on their own test network on September 14, 2020, and shared what was recorded.</li>
+<li>Nothing was left out. The page rewrites each record in plain words, and the original event number is on each one.</li>
+<li>The main server only signs people in here. Computer 5 and Computer 6 are ordinary Windows computers.</li>
+<li>Some actions were written down twice, by two different tools. Either one counts as proof.</li></ul></details>
+<p>Records from the <a href="https://github.com/OTRF/Security-Datasets">Security Datasets</a> project by Open Threat Research.</p></div></section>
+</main>
+<script>
+const PACKED="@@DATA@@";
+@@CODE@@
+</script>
+</html>

@@ -1,75 +1,56 @@
-# Endpoint investigation lab
+# 12,278 things happened. One is a break-in.
 
-Replay captured Windows telemetry, inspect the records behind each alert, and leave a versioned case assessment another analyst can follow.
+Real computer records from staged break-ins, and two ways to dig through them: a mystery you can solve in your browser, and the tool that finds the cases on its own.
 
-![Correlated endpoint investigation](docs/screenshots/investigation.png)
+![Narrowing 12,278 records down to the four that tell the story, and pinning them to a cork board](docs/images/mystery.webp)
 
-**72,836 source rows · 72,816 unique events · 6 rules · 9 evidence-backed alerts**
+**Try it:** download [`clues/index.html`](clues/index.html) and open it. It’s one file and works offline.
 
-The source is actual telemetry recorded by Open Threat Research Forge during controlled research exercises. No attacks were executed to create this project, and the data is not from a production incident.
+It’s one minute on a small office network, with every record three Windows computers wrote down. Somebody makes a secret account. You narrow the pile down, find the proof, and pin it to the board. There’s a twist at the end.
 
-## Review the work
+## The case board
 
-- [Recorded investigation walkthrough](docs/recordings/walkthrough.mp4) and [eight screenshots](docs/SCREENSHOTS.md).
-- [Replay results](reports/summary.json), [exact alert evidence](reports/alerts.json) and [separate corpus/fixture evaluation](reports/evaluation.json).
-- [Example case export](reports/example-case-export.json), containing the source records and two demonstration review revisions.
-- [Architecture and design decisions](docs/ARCHITECTURE.md) and [triage runbook](docs/RUNBOOK.md).
-- [Dataset provenance and licence](docs/DATA-SOURCES.md), including pinned download URLs and archive/member hashes.
+The other half reads all four recordings (72,836 records) and builds the cases for you. Each one shows the exact records behind it, and you can write notes for whoever looks next.
 
-## Run locally
+![The case board, showing one computer telling another to make an account](docs/images/case-board.webp)
 
-Requires Python 3.12 or newer. Runtime and replay use the standard library; no database service, API key or network connection is required.
+You need Python 3.12 or newer, and nothing else.
 
 ```sh
 python -m endpointlab build
 python -m endpointlab serve
 ```
 
-Open **http://127.0.0.1:8782**. The server binds to loopback. SQLite evidence and case notes are stored in the ignored `runtime/evidence.sqlite` file. Use `--database path/to/another.sqlite` on both commands for a separate investigation workspace. Building again verifies source hashes, skips already-ingested archives and recomputes the active rule results without discarding review history.
+Then open http://127.0.0.1:8782. It only listens on your own computer.
 
-## What is implemented
+## What it does
 
-| Investigation need | Working implementation |
-|---|---|
-| Trust the input | Archive/member SHA-256 checks, schema validation, malformed-row quarantine, source-line references and exact-record deduplication |
-| Understand time | Explicit clock basis; unresolved local timestamps excluded from correlation; capture/Sysmon disagreement visible |
-| Explain a signal | Versioned declarative predicates, Windows access-mask checks, bounded grouping and exact contributing event IDs |
-| Connect activity | Cross-host task-registration and account-creation sequences using explicit lab aliases, entity keys and a 30-second window |
-| Investigate beyond alerts | Literal event search, endpoint filters and retained normalized/source fields |
-| Hand a case to someone else | Structured disposition/rationale, durable revision journal, two-tab conflict protection and JSON export |
-| Review rule quality | Authored positive/negative regressions, corpus observations, explicit coverage gaps and expiring exact-host suppression support in the engine |
+- **Checks the files first.** Each recording is compared with its known fingerprint. Exact copies are dropped (there are 20) and broken lines are set aside.
+- **Is careful about time.** 26,889 records carry two clocks that disagree by more than five seconds. Records with no time zone are kept, but never used to say what came first.
+- **Joins clues across computers.** One rule only goes off when one computer asks for a new account and the other one makes it within 30 seconds.
+- **Keeps every note.** If two people edit the same case, the second one is told instead of quietly wiping out the first.
+- **Admits what it can’t show.** Six rules, nine alarms. One rule never goes off in these recordings, and the page says so.
 
-The rule format is a small project-specific JSON contract, **not a Sigma implementation**. Suppression logic is tested as an engine feature; the shipped corpus replay applies no suppressions. There is no automated containment, EDR integration, cloud deployment or live endpoint collection.
+<details>
+<summary><b>Good to know</b></summary>
 
-## What the data actually showed
+- The records are real. [Open Threat Research](https://github.com/OTRF/Security-Datasets) staged these break-ins on its own test network in 2020 and shared the recordings. Nothing was attacked to make this project.
+- Four staged break-ins can’t tell you how often a rule would be wrong in a real office.
+- On the mystery page, every record is rewritten in plain words and keeps its original event number. `clues/records.py` does the rewriting.
+- The rules are in a small format of their own ([`rules/endpoint-rules.json`](rules/endpoint-rules.json)), not Sigma. Each is tied to MITRE ATT&CK techniques.
+- Nothing here blocks or changes a computer. It only reads recordings.
+- More: [how it’s built](docs/ARCHITECTURE.md), [how to work a case](docs/RUNBOOK.md), [where the data comes from](docs/DATA-SOURCES.md), and the results as [totals](reports/summary.json), [alarms](reports/alerts.json) and [rule checks](reports/evaluation.json).
 
-The four archives contain **20 exact duplicate rows** and **23 events without a timezone-resolved timestamp**. Another **26,889 events** have a capture/Sysmon timestamp difference greater than five seconds. That difference is not a measured ingestion delay; it can include delivery, clock and source-serialization effects.
+</details>
 
-Five rules produce observed alerts. The encoded-PowerShell rule has no matching process-start event in these captures, despite encoded text appearing elsewhere in parent-process context. That distinction is kept visible rather than promoting a parent command into missing evidence. The [evaluation report](reports/evaluation.json) records 12 authored fixture checks separately. Neither those fixtures nor four chosen research exercises establish production precision, recall or false-positive rates.
-
-![Cross-host task evidence](docs/screenshots/task-correlation.png)
-
-## Verify
+## Checking it
 
 ```sh
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests
+node --test clues/case.test.js
 python scripts/evaluate_corpus.py
 ```
 
-The **36 tests** cover source reconciliation, malformed records, deduplication, changed-normalizer rejection, rule boundaries, clock/host/scenario isolation, missing keys, access-mask semantics, replay order, strictly earlier sequence timestamps, suppression expiry, evidence retention, concurrent reviews, invalid transitions, HTTP errors and deterministic rebuilds.
+The 40 Python tests cover the reading, the rules, the clocks and the notes. Four of them go back to the raw recording and confirm that the mystery’s ending is really in there. A browser run then works a case from start to finish and solves the mystery. `pip install -r requirements-dev.txt` gets what that needs, and `python scripts/capture_evidence.py --browser chromium --no-record` runs it.
 
-Browser checks require the optional development dependency:
-
-```sh
-python -m pip install -r requirements-dev.txt
-python -m playwright install chromium
-python scripts/capture_evidence.py --browser chromium --no-record
-```
-
-Omit `--no-record` to regenerate screenshots and video; that also requires `ffmpeg`. The default local browser is Microsoft Edge. [Browser evidence](tests/browser-validation.json) records 15 checks and screenshot hashes. Export validation checks the exact browser-generated Blob and download event; native download-to-filesystem transfer was not verified. The [CI workflow](.github/workflows/validate.yml) runs unit/integration tests, deterministic replay, fixture evaluation and real Chromium interactions on Ubuntu 24.04.
-
-## About this project
-
-The project covers endpoint investigation. Built with AI assistance; source, tests and captured evidence are included so the work can be inspected and explained.
-
-Original code: [MIT](LICENSE). Captured data: retained [OTRF licence](data/OTRF-LICENSE.txt) and [licence discrepancy note](docs/DATA-SOURCES.md#licence-record).
+Code: [MIT](LICENSE). Recordings: [the researchers’ licence](data/OTRF-LICENSE.txt), with [a note about it](docs/DATA-SOURCES.md#licence-record). Fonts: Alfa Slab One, Libre Franklin and Courier Prime, under the SIL Open Font License.

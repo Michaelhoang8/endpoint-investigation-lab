@@ -6,6 +6,11 @@ from urllib.parse import parse_qs, urlsplit
 
 from .store import ROOT, ReviewConflict, alert_package, connect, review, save_review
 
+FONTS = {"slab": "AlfaSlab", "franklin": "LibreFranklin", "typed": "CourierPrime"}
+SAME_ORIGIN = "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+# The mystery page is one closed file: its own script and fonts, and no way to talk to anything.
+ONE_FILE = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; frame-ancestors 'none'"
+
 
 def create_server(database, port=8782):
     database = Path(database)
@@ -21,7 +26,7 @@ def create_server(database, port=8782):
             self.send_header("Content-Length", str(len(content)))
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+            self.send_header("Content-Security-Policy", ONE_FILE if self.path.split("?")[0] == "/clues/" else SAME_ORIGIN)
             if filename:
                 self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.end_headers()
@@ -75,7 +80,8 @@ def create_server(database, port=8782):
                     if url.path == "/api/quality":
                         rows = connection.execute("SELECT scenario,line,reason FROM quarantine ORDER BY scenario,line LIMIT 100")
                         return self.send({"quarantine": [dict(row) for row in rows], "source": json.loads((ROOT / "data/source-manifest.json").read_text(encoding="utf-8"))})
-                static = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+                static = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"),
+                          "/clues/": ("../clues/index.html", "text/html; charset=utf-8"), **{f"/fonts/{short}.woff2": (f"../clues/page/{name}.woff2", "font/woff2") for short, name in FONTS.items()}}
                 if url.path in static:
                     filename, mime = static[url.path]
                     return self.send((ROOT / "web" / filename).read_bytes(), mime=mime)

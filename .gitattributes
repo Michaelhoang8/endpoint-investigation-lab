@@ -5,3 +5,7 @@
 *.zip binary
 *.png binary
 *.mp4 binary
+*.webp binary
+*.woff2 -text
+*OFL.txt -text -whitespace
+clues/index.html text eol=lf
