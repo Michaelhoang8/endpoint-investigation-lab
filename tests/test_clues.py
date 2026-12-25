@@ -4,6 +4,7 @@ import base64
 import gzip
 import io
 import json
+import re
 import unittest
 import zipfile
 from collections import Counter
@@ -53,7 +54,12 @@ class Clues(unittest.TestCase):
         self.assertEqual(back, self.rows)
 
     def test_the_committed_page_is_current(self):
-        self.assertEqual((HERE / "index.html").read_text(encoding="utf-8"), page())
+        # Two versions of zlib can squeeze the same records into different bytes, so compare what's inside.
+        def opened(text):
+            before, packed, after = re.split(r'const PACKED="([^"]+)"', text)
+            return before, gzip.decompress(base64.b64decode(packed)), after
+
+        self.assertEqual(opened((HERE / "index.html").read_text(encoding="utf-8")), opened(page()))
 
 
 if __name__ == "__main__":
